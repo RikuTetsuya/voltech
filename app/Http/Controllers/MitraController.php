@@ -77,7 +77,7 @@ class MitraController extends Controller
             'alamat' => $request->alamat,
         ];
     
-        // Pastikan update hanya terjadi pada data dengan ID yang sesuai
+        // memastikan update hanya terjadi pada data dengan ID yang sesuai
         $simpan = DB::table('master_mitras')->where('id', $id)->update($data);
     
         if ($simpan) {

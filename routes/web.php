@@ -15,6 +15,7 @@ use App\Http\Controllers\ServiceOutController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\CustomerInputController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\FinancialController;
 use App\Http\Controllers\ForgotPasswordController;
 
 use SebastianBergmann\CodeCoverage\Report\Html\Dashboard;
@@ -144,6 +145,8 @@ Route::group(['middleware' => 'admin'], function () {
 
     // report index
     Route::get('admin/report', [ReportController::class, 'index']);
+
+    Route::get('admin/financial/list', [FinancialController::class, 'index']);
 
     // customer page (sample)
     Route::get('admin/customer/', [CustomerInputController::class, 'index']);

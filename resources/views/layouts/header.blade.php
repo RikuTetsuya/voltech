@@ -247,13 +247,6 @@
                     @endif
                     <li class="nav-header">Admin Menu</li>
                     <li class="nav-item menu-close @if (in_array(Request::segment(2), ['service', 'mitra', 'service_in', 'service_out'])) menu-open @endif">
-                        {{-- <a href="#" class="nav-link @if (in_array(Request::segment(2), ['service', 'mitra', 'service_in', 'service_out'])) active @endif">
-                            <i class="nav-icon nav-icon fas fa-user-cog"></i>
-                            <p>
-                                Admin Menu
-                                <i class="right fas fa-angle-left"></i>
-                            </p>
-                        </a> --}}
                         @if (auth()->user()->user_type == 1)
                         <li class="nav-item">
                             <a href="{{ url('/admin/service/list') }}"
@@ -288,6 +281,14 @@
                         </li>
 
                         <li class="nav-item">
+                            <a href="{{ url('/admin/financial/list') }}"
+                                class="nav-link @if (Request::segment(2) == 'financial') active @endif">
+                                <i class="fas fa-file-invoice-dollar"></i>
+                                <p> Financial Statement</p>
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
                             <a href="{{ url('/admin/faqs/list') }}"
                                 class="nav-link @if (Request::segment(2) == 'faqs') active @endif">
                                 <i class="fas fa-question"></i>
@@ -296,23 +297,6 @@
                         </li>
                     </li>
 
-                    {{-- <li class="nav-item menu-close @if (Request::segment(2) == 'admin') menu-open @endif">
-                        <a href="#" class="nav-link @if (Request::segment(2) == 'admin') active @endif">
-                            <i class="nav-icon fas fa-tachometer-alt"></i>
-                            <p>
-                                Customer Menu
-                                <i class="right fas fa-angle-left"></i>
-                            </p>
-                        </a>
-                        <ul class="nav nav-treeview">
-                            <li class="nav-item">
-                                <a href="{{ '/admin/customer/' }}" class="nav-link @if (Request::segment(2) == 'admin') active @endif">
-                                    <i class="nav-icon far fa-user"></i>
-                                    <p>Order</p>
-                                </a>
-                            </li>
-                        </ul>
-                    </li> --}}
                 @elseif(Auth::user()->user_type == 2)
                     <li class="nav-item">
                         <a href="{{ url('customer/dashboard') }}"

@@ -184,7 +184,7 @@ class ServiceInController extends Controller
                 'catatan' => $request->input('catatan'),
                 'total_harga' => $totalHarga,
                 'status_payment' => $request->input('status_payment'),
-                // 'updated_at' => now(),
+                'updated_at' => now(),
             ]);
 
         // Redirect ke halaman list dengan pesan sukses
