@@ -11,7 +11,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 
 class CheckoutController extends Controller
 {
-    public function checkout(Request $request)
+    public function checkout(Request $request, $id)
     {
 
         $request->request->add(['total_harga' => $request->total_harga * 1, 'status' => "Unpaid"]);
@@ -50,12 +50,16 @@ class CheckoutController extends Controller
                 DB::raw('COALESCE(service_ins.harga, 0) + COALESCE(service_outs.biaya, 0) as total_biaya')
             )
             // ->orderBy('service_ins.tanggal_masuk', 'desc') // Mengurutkan berdasarkan tanggal masuk terbaru
-            // ->where('service_ins.order_id', $orderId) // Hanya ambil data berdasarkan order_id yang dipilih
-            ->orderBy('service_ins.tanggal_masuk', 'asc') // Urutkan berdasarkan tanggal masuk terbaru        
+            ->where('service_ins.order_id', $id)
+            ->orderBy('service_ins.tanggal_masuk', 'asc')       
             ->get();
 
         $firstReportin = $reportins->first();
 
+        // TAMBAHKAN:
+        if (!$firstReportin) {
+            abort(404, 'Order not found');
+        }
         // Cek jika order_id sudah ada
         if (empty($firstReportin->order_id)) {
             // Jika order_id belum ada, buat yang baru
@@ -73,12 +77,38 @@ class CheckoutController extends Controller
 
         // Set your Merchant Server Key
         \Midtrans\Config::$serverKey = config('midtrans.server_key');
-        // Set to Development/Sandbox Environment (default). Set to true for Production Environment (accept real transaction).
         \Midtrans\Config::$isProduction = false;
-        // Set sanitization on (default)
         \Midtrans\Config::$isSanitized = true;
-        // Set 3DS transaction for credit card to true
         \Midtrans\Config::$is3ds = true;
+
+        // Sinkronkan status pembayaran dari Midtrans
+        if ($firstReportin->status_payment === 'Unpaid') {
+            try {
+                $mt = \Midtrans\Transaction::status($firstReportin->order_id);
+                $mtStatus = $mt->transaction_status ?? null;
+                $fraud = $mt->fraud_status ?? null;
+
+                if ($mtStatus === 'settlement' || ($mtStatus === 'capture' && $fraud !== 'challenge')) {
+                    DB::table('service_ins')
+                        ->where('order_id', $firstReportin->order_id)
+                        ->update(['status_payment' => 'Paid', 'updated_at' => now()]);
+                    $firstReportin->status_payment = 'Paid';
+                }
+            } catch (\Exception $e) {
+                // transaksi belum pernah dibuat di Midtrans, lanjut seperti biasa
+            }
+        }
+
+        // Sudah dibayar: tidak perlu membuat token baru
+        if ($firstReportin->status_payment !== 'Unpaid') {
+            $snapToken = null;
+            return view('customer.order.checkout', compact('snapToken', 'reportins', 'firstReportin'));
+        }
+
+        // Order belum punya harga
+        if ($grossAmount <= 0) {
+            return redirect()->back()->with('error', 'Order ini belum memiliki total harga.');
+        }
 
         $params = array(
             'transaction_details' => array(
@@ -86,13 +116,18 @@ class CheckoutController extends Controller
                 'gross_amount' => $grossAmount
             ),
             'customer_details' => array(
-                'name' => $request->name,
-                'email' => $request->email,
-                'phone' => $request->telepon,
+                'name' => $firstReportin->name,
+                'email' => $firstReportin->email,
+                'phone' => $firstReportin->telepon,
             ),
         );
 
-        $snapToken = \Midtrans\Snap::getSnapToken($params);
+        try {
+            $snapToken = \Midtrans\Snap::getSnapToken($params);
+        } catch (\Exception $e) {
+            return redirect('customer/order')->with('error', 'Transaksi order ini masih diproses di Midtrans. Selesaikan pembayarannya terlebih dahulu.');
+        }
+
         return view('customer.order.checkout', compact('snapToken', 'reportins', 'firstReportin'));
     }
 

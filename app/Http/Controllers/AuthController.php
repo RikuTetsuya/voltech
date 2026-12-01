@@ -43,13 +43,13 @@ class AuthController extends Controller
     }
 
     public function userRegisterStore(Request $request) {
+
         // Validasi data input
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
         ]);
-
 
         // Generate ID Unik
         do {
@@ -137,7 +137,6 @@ class AuthController extends Controller
         // dd($request->all());
         $remember = !empty($request->remember) ? true : false;
     
-        // Cek apakah pengguna ada dan is_delete = 0
         $user = User::where('email', $request->email)->first();
     
         if ($user && $user->is_delete == 0 && Auth::attempt(['email' => $request->email, 'password' => $request->password], $remember)) {

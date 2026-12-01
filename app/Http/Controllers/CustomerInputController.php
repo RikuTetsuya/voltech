@@ -67,7 +67,6 @@ class CustomerInputController extends Controller
             $existingRating = DB::table('master_ratings')->where('user_id', $userId)->first();
 
             if ($existingRating) {
-                // Jika sudah ada, update rating dan ulasan
                 DB::table('master_ratings')
                     ->where('user_id', $userId)
                     ->update([
@@ -77,7 +76,6 @@ class CustomerInputController extends Controller
                     ]);
                 return redirect('customer/main/#testimonials')->with('success', 'Rating dan ulasan berhasil diperbarui!');
             } else {
-                // Jika belum ada, simpan rating dan ulasan baru
                 DB::table('master_ratings')->insert([
                     'user_id' => $userId,
                     'rating' => $request->ratingValue,
@@ -88,7 +86,6 @@ class CustomerInputController extends Controller
                 return redirect('customer/main/#testimonials')->with('success', 'Rating dan ulasan berhasil ditambahkan!');
             }
         } catch (\Exception $e) {
-            // Tangani error dan tampilkan pesan untuk debugging
             return redirect()->back()->withErrors(['error' => $e->getMessage()]);
         }
     }
